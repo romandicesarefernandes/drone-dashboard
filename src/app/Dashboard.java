@@ -8,7 +8,7 @@ import boundary.HarvestReadinessUI;
 import boundary.NotificationInterface;
 import boundary.MissionsUI;
 import boundary.Page;
-import boundary.PlaceholderUI;
+import boundary.DashboardUI;
 import boundary.ReportsUI;
 import boundary.SimulatedGpsTagService;
 import boundary.SimulatedNotificationService;
@@ -57,7 +57,7 @@ public final class Dashboard {
     }
 
     /** Page the window opens on. */
-    public static final String START_PAGE = "Fields";
+    public static final String START_PAGE = "Dashboard";
 
     private final Label status = new Label();
     private final StackPane content = new StackPane();
@@ -112,16 +112,26 @@ public final class Dashboard {
         DataStore store = DataStore.getInstance();
         NotificationInterface notifier = new SimulatedNotificationService();
 
-        add(new PlaceholderUI("Dashboard", "Dashboard Home",
-                "Overview of alerts, soil moisture, crop health and equipment (UC-04, UC-05, UC-07, UC-08)"));
-
-        add(new FarmSetupUI(() -> stage, status::setText));
-        add(new MissionsUI(store));
         CropGrowthController growth = new CropGrowthController(store);
         SoilMoistureController soilController = new SoilMoistureController(store);
         AlertController alertController = new AlertController(store, notifier);
+        EquipmentController equipmentController =
+                new EquipmentController(store, new SimulatedGpsTagService());
 
-        add(new SoilMoistureUI(soilController, () -> stage, status::setText));
+        // Dashboard overview uses the same controllers as the individual pages.
+        add(new DashboardUI(
+                soilController,
+                growth,
+                equipmentController,
+                alertController,
+                this::open));
+
+        add(new FarmSetupUI(() -> stage, status::setText));
+
+        add(new MissionsUI(store));
+
+        add(new SoilMoistureUI(
+                soilController, () -> stage, status::setText));
 
         add(new CropHealthUI(growth, status::setText));
 
@@ -129,8 +139,7 @@ public final class Dashboard {
                 new HarvestReadinessController(growth), status::setText));
 
         add(new EquipmentTrackerUI(
-                new EquipmentController(store, new SimulatedGpsTagService()),
-                () -> stage, status::setText));
+                equipmentController, () -> stage, status::setText));
 
         add(new AlertsUI(alertController));
 
